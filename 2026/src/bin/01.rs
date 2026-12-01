@@ -14,10 +14,6 @@ pub fn part_one(input: &str) -> Option<u32> {
     let mut second = (0, 0);
     let mut third = (0, 0);
     for (id, count) in counts.into_iter().enumerate() {
-        if count == 0 {
-            continue;
-        }
-
         if first.1 < count {
             third = second;
             second = first;
