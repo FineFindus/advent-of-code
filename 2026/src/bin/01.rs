@@ -14,8 +14,12 @@ pub fn part_one(input: &str) -> Option<u32> {
     let mut sorted_ids = counts.iter().collect::<Vec<_>>();
     sorted_ids.sort_unstable_by_key(|&(_id, count)| count);
 
-    let len = sorted_ids.len();
-    Some(sorted_ids[len - 1].0 * sorted_ids[len - 2].0 * sorted_ids[len - 3].0)
+    sorted_ids
+        .iter()
+        .map(|&(id, _count)| Some(*id))
+        .rev()
+        .take(3)
+        .product()
 }
 
 pub fn part_two(_input: &str) -> Option<u32> {
