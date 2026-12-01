@@ -1,35 +1,62 @@
-use std::collections::HashMap;
-
-fn parse_ids(input: &str) -> Vec<(&str, i32)> {
-    let counts = input
+fn parse_counts(input: &str) -> [u8; 1000] {
+    let mut counts = [0; 1000];
+    input
         .lines()
-        .fold(HashMap::with_capacity(512), |mut acc, v| {
-            acc.entry(v)
-                .and_modify(|counter| *counter += 1)
-                .or_insert(1);
-            acc
-        });
-
-    let mut sorted_ids = counts.into_iter().collect::<Vec<_>>();
-    sorted_ids.sort_unstable_by_key(|&(_id, count)| count);
-    sorted_ids
+        .flat_map(|line| line.parse::<u32>())
+        .for_each(|id| counts[id as usize] += 1);
+    counts
 }
 
 pub fn part_one(input: &str) -> Option<u32> {
-    parse_ids(input)
-        .iter()
-        .rev()
-        .take(3)
-        .map(|&(id, _count)| id.parse::<u32>().ok())
-        .product()
+    let counts = parse_counts(input);
+
+    let mut first = (0, 0);
+    let mut second = (0, 0);
+    let mut third = (0, 0);
+    for (id, count) in counts.into_iter().enumerate() {
+        if count == 0 {
+            continue;
+        }
+
+        if first.1 < count {
+            third = second;
+            second = first;
+            first = (id, count);
+        } else if second.1 < count {
+            third = second;
+            second = (id, count);
+        } else if third.1 < count {
+            third = (id, count);
+        }
+    }
+
+    Some((first.0 * second.0 * third.0) as u32)
 }
 
 pub fn part_two(input: &str) -> Option<u32> {
-    parse_ids(input)
-        .iter()
-        .take(3)
-        .map(|&(id, _count)| id.parse::<u32>().ok())
-        .product()
+    let counts = parse_counts(input);
+
+    let mut first = (0, u8::MAX);
+    let mut second = (0, u8::MAX);
+    let mut third = (0, u8::MAX);
+    for (id, count) in counts.into_iter().enumerate() {
+        if count == 0 {
+            continue;
+        }
+
+        if first.1 > count {
+            third = second;
+            second = first;
+            first = (id, count);
+        } else if second.1 > count {
+            third = second;
+            second = (id, count);
+        } else if third.1 > count {
+            third = (id, count);
+        }
+    }
+
+    Some((first.0 * second.0 * third.0) as u32)
 }
 
 fn main() {
