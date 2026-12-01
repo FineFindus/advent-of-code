@@ -1,6 +1,6 @@
 AOC_SESSION := `cat ../.adventofcode.session`
 DATA_DIRECTORY := "src/data"
-YEAR := "2025"
+YEAR := "2026"
 
 # Show available commands
 default:
