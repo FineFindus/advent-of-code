@@ -14,3 +14,4 @@ download DAY:
 scaffold DAY: (download DAY)
     touch {{ DATA_DIRECTORY }}/examples/{{ DAY }}.txt
     sed 's/DAY/{{ DAY }}/g' src/template.rs > src/bin/{{ DAY }}.rs
+    git add --intent-to-add src/bin/{{ DAY }}.rs {{ DATA_DIRECTORY }}/examples/{{ DAY }}.txt
