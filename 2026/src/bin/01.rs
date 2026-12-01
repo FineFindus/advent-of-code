@@ -1,12 +1,14 @@
 use std::collections::HashMap;
 
 fn parse_ids(input: &str) -> Vec<(&str, i32)> {
-    let counts = input.lines().fold(HashMap::new(), |mut acc, v| {
-        acc.entry(v)
-            .and_modify(|counter| *counter += 1)
-            .or_insert(1);
-        acc
-    });
+    let counts = input
+        .lines()
+        .fold(HashMap::with_capacity(512), |mut acc, v| {
+            acc.entry(v)
+                .and_modify(|counter| *counter += 1)
+                .or_insert(1);
+            acc
+        });
 
     let mut sorted_ids = counts.into_iter().collect::<Vec<_>>();
     sorted_ids.sort_unstable_by_key(|&(_id, count)| count);
