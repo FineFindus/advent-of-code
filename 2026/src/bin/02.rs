@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 fn compute_distance(input: &str, mut current_pos: char) -> u32 {
     let mut distance = 0;
 
@@ -26,20 +24,17 @@ pub fn part_one(input: &str) -> Option<u32> {
 
 pub fn part_two(input: &str) -> Option<u32> {
     let mut total_distance = 0;
-    let mut counts = input
+    let mut counter = [0; 256];
+    input
         .trim()
         .chars()
-        .fold(HashMap::with_capacity(512), |mut acc, v| {
-            acc.entry(v)
-                .and_modify(|counter| *counter += 1)
-                .or_insert(1);
-            acc
-        });
+        .for_each(|id| counter[id as usize] += 1);
 
     let mut current_pos = 'r';
-    while let Some((waypoint, count, distance)) = counts
-        .iter_mut()
-        .filter(|(_, count)| **count > 0)
+    while let Some((waypoint, count, distance)) = "roygbv"
+        .chars()
+        .map(|waypoint| (waypoint, counter[waypoint as usize]))
+        .filter(|(_w, count)| *count > 0)
         .map(|(waypoint, count)| {
             (
                 waypoint,
@@ -49,9 +44,9 @@ pub fn part_two(input: &str) -> Option<u32> {
         })
         .max_by_key(|(_, _, distance)| *distance)
     {
-        current_pos = *waypoint;
-        total_distance += distance + 6 * (*count - 1);
-        *count = 0;
+        current_pos = waypoint;
+        total_distance += distance + 6 * (count - 1);
+        counter[waypoint as usize] = 0;
     }
 
     Some(total_distance)
