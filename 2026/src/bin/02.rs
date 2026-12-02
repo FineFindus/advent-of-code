@@ -1,14 +1,26 @@
-fn compute_distance(input: &str, current_pos: char) -> u32 {
-    let mut waypoints = "roygbv"
-        .chars()
-        .cycle()
-        .skip_while(|c| *c != current_pos)
-        .skip(1);
+use std::hint::unreachable_unchecked;
 
-    input
-        .chars()
-        .map(|next| waypoints.position(|waypoint| waypoint == next).unwrap() as u32 + 1)
-        .sum()
+fn compute_distance(input: &str, current_pos: char) -> u32 {
+    let waypoints = |v| match v {
+        b'r' => 0,
+        b'o' => 1,
+        b'y' => 2,
+        b'g' => 3,
+        b'b' => 4,
+        b'v' => 5,
+        _ => unsafe { unreachable_unchecked() },
+    };
+
+    let step_size = |current: u8, next: u8| -> i32 {
+        let delta = waypoints(next) - waypoints(current);
+        if delta <= 0 { delta + 6 } else { delta }
+    };
+
+    let mut distance = step_size(current_pos as u8, input.as_bytes()[0]);
+    for [current, next] in input.as_bytes().array_windows() {
+        distance += step_size(*current, *next);
+    }
+    distance as u32
 }
 
 pub fn part_one(input: &str) -> Option<u32> {
