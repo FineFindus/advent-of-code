@@ -1,21 +1,14 @@
-fn compute_distance(input: &str, mut current_pos: char) -> u32 {
-    let mut distance = 0;
+fn compute_distance(input: &str, current_pos: char) -> u32 {
+    let mut waypoints = "roygbv"
+        .chars()
+        .cycle()
+        .skip_while(|c| *c != current_pos)
+        .skip(1);
 
-    let mut waypoints = input.chars();
-    let mut target = waypoints.next().unwrap();
-
-    let clone = current_pos;
-    for char in "roygbv".chars().cycle().skip_while(|&c| c != clone) {
-        if char == target && current_pos != char {
-            let Some(next) = waypoints.next() else {
-                break;
-            };
-            target = next;
-        }
-        current_pos = char;
-        distance += 1;
-    }
-    distance
+    input
+        .chars()
+        .map(|next| waypoints.position(|waypoint| waypoint == next).unwrap() as u32 + 1)
+        .sum()
 }
 
 pub fn part_one(input: &str) -> Option<u32> {
