@@ -49,9 +49,9 @@ pub fn part_two(input: &str) -> Option<u32> {
         })
         .max_by_key(|(_, _, distance)| *distance)
     {
-        *count -= 1;
         current_pos = *waypoint;
-        total_distance += distance;
+        total_distance += distance + 6 * (*count - 1);
+        *count = 0;
     }
 
     Some(total_distance)
