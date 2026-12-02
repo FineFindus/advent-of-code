@@ -18,4 +18,4 @@ scaffold DAY: (download DAY)
 
 # Compute the solution for the day
 solve DAY:
-    cargo run --release --bin {{ DAY  }}
+    cargo run --release --bin {{ DAY }}
