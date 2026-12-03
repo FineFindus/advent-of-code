@@ -1,35 +1,40 @@
-fn grid_at(grid: &[&[u8]], y: usize, x: usize) -> Option<u8> {
-    if y >= grid.len() {
-        return None;
-    }
-
-    if x >= grid[y].len() {
-        return None;
-    }
-
-    Some(grid[y][x])
+#[derive(Debug)]
+struct Grid<'a> {
+    data: Vec<&'a [u8]>,
 }
 
-fn grid_at_i(grid: &[&[u8]], y: isize, x: isize) -> Option<u8> {
-    if y < 0 || y as usize >= grid.len() {
-        return None;
+impl<'a> Grid<'a> {
+    fn new(input: &'a str) -> Self {
+        Self {
+            data: input
+                .lines()
+                .map(|line| line.trim().as_bytes())
+                .collect::<Vec<_>>(),
+        }
     }
 
-    if x < 0 || x as usize >= grid[y as usize].len() {
-        return None;
+    fn at(&self, x: isize, y: isize) -> Option<u8> {
+        if y < 0 || x < 0 {
+            return None;
+        }
+
+        self.get(x as usize, y as usize)
     }
 
-    Some(grid[y as usize][x as usize])
+    fn get(&self, x: usize, y: usize) -> Option<u8> {
+        if y >= self.data.len() || x >= self.data[y].len() {
+            return None;
+        }
+
+        Some(self.data[y][x])
+    }
 }
 
 pub fn part_one(input: &str) -> Option<u32> {
-    let grid = input
-        .lines()
-        .map(|line| line.trim().as_bytes())
-        .collect::<Vec<_>>();
+    let grid = Grid::new(input);
 
     let mut squares = 0;
-    for (y, row) in grid.iter().enumerate() {
+    for (y, row) in grid.data.iter().enumerate() {
         for (x, &val) in row.iter().enumerate() {
             if val == b'.' {
                 continue;
@@ -49,11 +54,11 @@ pub fn part_one(input: &str) -> Option<u32> {
 
                 let corners = [
                     // top right
-                    grid_at(&grid, y, x + next_tree_index + i),
+                    grid.get(x + next_tree_index + i, y),
                     // bottom left
-                    grid_at(&grid, y + next_tree_index + i, x),
+                    grid.get(x, y + next_tree_index + i),
                     // bottom right
-                    grid_at(&grid, y + next_tree_index + i, x + next_tree_index + i),
+                    grid.get(x + next_tree_index + i, y + next_tree_index + i),
                 ];
 
                 if corners.iter().all(|&t| t == Some(b'#')) {
@@ -68,13 +73,10 @@ pub fn part_one(input: &str) -> Option<u32> {
 }
 
 pub fn part_two(input: &str) -> Option<u32> {
-    let grid = input
-        .lines()
-        .map(|line| line.trim().as_bytes())
-        .collect::<Vec<_>>();
+    let grid = Grid::new(input);
 
     let mut squares = 0;
-    for (y, row) in grid.iter().enumerate() {
+    for (y, row) in grid.data.iter().enumerate() {
         for (x, &val) in row.iter().enumerate() {
             if val == b'.' {
                 continue;
@@ -94,11 +96,11 @@ pub fn part_two(input: &str) -> Option<u32> {
 
                 let corners = [
                     // top right
-                    grid_at(&grid, y, x + next_tree_index + i),
+                    grid.get(x + next_tree_index + i, y),
                     // bottom left
-                    grid_at(&grid, y + next_tree_index + i, x),
+                    grid.get(x, y + next_tree_index + i),
                     // bottom right
-                    grid_at(&grid, y + next_tree_index + i, x + next_tree_index + i),
+                    grid.get(x + next_tree_index + i, y + next_tree_index + i),
                 ];
 
                 if corners.iter().all(|&t| t == Some(b'#')) {
@@ -111,11 +113,11 @@ pub fn part_two(input: &str) -> Option<u32> {
                 for j in 1..row.len() as isize {
                     let corners = [
                         // top right
-                        grid_at_i(&grid, y as isize - i, x as isize + j),
+                        grid.at(x as isize + j, y as isize - i),
                         // bottom left
-                        grid_at_i(&grid, y as isize - i + j, x as isize + j + i),
+                        grid.at(x as isize + j + i, y as isize - i + j),
                         // bottom right
-                        grid_at_i(&grid, y as isize - i + j + i, x as isize + j + i - j),
+                        grid.at(x as isize + j + i - j, y as isize - i + j + i),
                     ];
 
                     if corners.iter().all(|&t| t == Some(b'#')) {
