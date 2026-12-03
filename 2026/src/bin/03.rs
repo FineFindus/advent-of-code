@@ -54,14 +54,14 @@ pub fn part_one(input: &str) -> Option<u32> {
 
                 let corners = [
                     // top right
-                    grid.get(x + next_tree_index + i, y),
+                    (x + next_tree_index + i, y),
                     // bottom left
-                    grid.get(x, y + next_tree_index + i),
+                    (x, y + next_tree_index + i),
                     // bottom right
-                    grid.get(x + next_tree_index + i, y + next_tree_index + i),
+                    (x + next_tree_index + i, y + next_tree_index + i),
                 ];
 
-                if corners.iter().all(|&t| t == Some(b'#')) {
+                if corners.iter().all(|&(x, y)| grid.get(x, y) == Some(b'#')) {
                     squares += 1;
                 }
                 i += next_tree_index + 1;
@@ -96,14 +96,14 @@ pub fn part_two(input: &str) -> Option<u32> {
 
                 let corners = [
                     // top right
-                    grid.get(x + next_tree_index + i, y),
+                    (x + next_tree_index + i, y),
                     // bottom left
-                    grid.get(x, y + next_tree_index + i),
+                    (x, y + next_tree_index + i),
                     // bottom right
-                    grid.get(x + next_tree_index + i, y + next_tree_index + i),
+                    (x + next_tree_index + i, y + next_tree_index + i),
                 ];
 
-                if corners.iter().all(|&t| t == Some(b'#')) {
+                if corners.iter().all(|&(x, y)| grid.get(x, y) == Some(b'#')) {
                     squares += 1;
                 }
                 i += next_tree_index + 1;
@@ -113,14 +113,14 @@ pub fn part_two(input: &str) -> Option<u32> {
                 for j in 1..row.len() as isize {
                     let corners = [
                         // top right
-                        grid.at(x as isize + j, y as isize - i),
+                        (x as isize + j, y as isize - i),
                         // bottom left
-                        grid.at(x as isize + j + i, y as isize - i + j),
+                        (x as isize + j + i, y as isize - i + j),
                         // bottom right
-                        grid.at(x as isize + j + i - j, y as isize - i + j + i),
+                        (x as isize + j + i - j, y as isize - i + j + i),
                     ];
 
-                    if corners.iter().all(|&t| t == Some(b'#')) {
+                    if corners.iter().all(|&(x, y)| grid.at(x, y) == Some(b'#')) {
                         squares += 1;
                     }
                 }
