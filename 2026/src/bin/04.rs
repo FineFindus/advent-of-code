@@ -11,8 +11,7 @@ fn matches(target: &[u8], instruction_len: usize) -> bool {
                     expected = Some(*char);
                     true
                 }
-                Some(expected) if expected != *char => false,
-                Some(_) => true,
+                Some(expected) => expected == *char,
             })
     })
 }
