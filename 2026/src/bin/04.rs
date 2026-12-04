@@ -1,28 +1,26 @@
-fn matches(target: &str, instructions: &[Option<char>]) -> bool {
-    target
-        .chars()
-        .zip(instructions.iter().cycle())
-        .all(|(target, instruction)| target == '?' || Some(target) == *instruction)
+fn matches(target: &[u8], instruction_len: usize) -> bool {
+    (0..instruction_len).all(|len| {
+        let mut expected = None;
+
+        target[len..]
+            .iter()
+            .step_by(instruction_len)
+            .filter(|char| char != &&b'?')
+            .all(|char| match expected {
+                None => {
+                    expected = Some(*char);
+                    true
+                }
+                Some(expected) if expected != *char => false,
+                Some(_) => true,
+            })
+    })
 }
 
 pub fn compute_min_instructions(target: &str) -> Option<u32> {
-    for len in 1..=target.len() {
-        let mut instructions = vec![None; len];
-
-        for (i, char) in target.chars().enumerate() {
-            if char == '?' {
-                continue;
-            }
-
-            instructions[i % len].get_or_insert(char);
-        }
-
-        if matches(target, &instructions) {
-            return Some(len as u32);
-        }
-    }
-
-    None
+    (1..=target.len())
+        .find(|&len| matches(target.as_bytes(), len))
+        .map(|len| len as u32)
 }
 
 pub fn part_one(input: &str) -> Option<u32> {
