@@ -14,10 +14,7 @@ pub fn compute_min_instructions(target: &str) -> Option<u32> {
                 continue;
             }
 
-            let instruction = &mut instructions[i % len];
-            if instruction.is_none() {
-                *instruction = Some(char);
-            }
+            instructions[i % len].get_or_insert(char);
         }
 
         if matches(target, &instructions) {
