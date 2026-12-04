@@ -32,8 +32,8 @@ pub fn part_one(input: &str) -> Option<u32> {
     input.lines().map(compute_min_instructions).sum()
 }
 
-pub fn part_two(_input: &str) -> Option<u32> {
-    None
+pub fn part_two(input: &str) -> Option<u32> {
+    compute_min_instructions(&input.lines().collect::<Vec<_>>().join(""))
 }
 
 fn main() {
@@ -55,6 +55,9 @@ mod tests {
 
     #[test]
     fn test_part_two() {
-        assert_eq!(part_two(EXAMPLE), None);
+        assert_eq!(
+            part_two("rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r"),
+            Some(16)
+        );
     }
 }
