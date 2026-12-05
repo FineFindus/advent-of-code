@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 
 pub fn decimal_to_octal(decimal_num: u32) -> String {
     if decimal_num == 0 {
@@ -60,7 +60,7 @@ impl Button {
     }
 }
 
-fn press(value: u32, buttons: &[Button], presses_left: u8, numbers: &mut HashSet<u32>) {
+fn press(value: u32, buttons: &[Button], presses_left: usize, numbers: &mut HashSet<u32>) {
     if presses_left == 0 {
         return;
     }
@@ -85,8 +85,33 @@ pub fn part_one(input: &str) -> Option<u32> {
     Some(numbers.into_iter().sum())
 }
 
-pub fn part_two(_input: &str) -> Option<u32> {
-    None
+fn press_with_max_digits(value: u32, buttons: &[Button], numbers: &mut HashSet<u32>) {
+    let mut queue = VecDeque::new();
+    queue.push_back(value);
+
+    while let Some(value) = queue.pop_front() {
+        if numbers.insert(value) {
+            for button in buttons {
+                let new_value = button.press(value);
+                if new_value.to_string().len() <= 4 {
+                    queue.push_back(new_value);
+                }
+            }
+        }
+    }
+}
+
+pub fn part_two(input: &str) -> Option<u32> {
+    let buttons = input
+        .split_whitespace()
+        .flat_map(|button| button.strip_circumfix('[', ']'))
+        .map(Button::parse)
+        .collect::<Vec<_>>();
+
+    let mut numbers = HashSet::new();
+    press_with_max_digits(0, &buttons, &mut numbers);
+
+    Some(numbers.into_iter().sum())
 }
 
 fn main() {
@@ -108,6 +133,6 @@ mod tests {
 
     #[test]
     fn test_part_two() {
-        assert_eq!(part_two(EXAMPLE), None);
+        assert_eq!(part_two(EXAMPLE), Some(35332647));
     }
 }
