@@ -1,23 +1,5 @@
 use std::collections::{HashSet, VecDeque};
 
-pub fn decimal_to_octal(decimal_num: u32) -> String {
-    if decimal_num == 0 {
-        return "0".to_string();
-    }
-
-    let mut num = decimal_num;
-    let mut octal = String::new();
-
-    while num > 0 {
-        let remainder = num % 8;
-        octal.push_str(&remainder.to_string());
-        num /= 8;
-    }
-
-    // Reverse the string to get the correct octal representation
-    octal.chars().rev().collect()
-}
-
 #[derive(Debug)]
 enum Button {
     Number(u32),
@@ -29,7 +11,15 @@ enum Button {
 }
 
 impl Button {
-    fn parse(s: &str) -> Self {
+    fn parse_buttons(input: &str) -> Vec<Self> {
+        input
+            .split_whitespace()
+            .flat_map(|button| button.strip_circumfix('[', ']'))
+            .map(Self::from_str)
+            .collect::<Vec<_>>()
+    }
+
+    fn from_str(s: &str) -> Self {
         let mut chars = s.chars();
         match chars.next().unwrap() {
             'o' => Self::Octal,
@@ -44,17 +34,38 @@ impl Button {
         }
     }
 
-    fn press(&self, value: u32) -> u32 {
+    fn press(&self, mut value: u32) -> u32 {
         match self {
             Button::Number(n) => value * 10 + n,
             Button::Multiply(n) => value * n,
             Button::Divide(n) => value / n,
-            Button::Replace(from, to) => value
-                .to_string()
-                .replace(&from.to_string(), &to.to_string())
-                .parse::<u32>()
-                .unwrap(),
-            Button::Octal => decimal_to_octal(value).parse::<u32>().unwrap(),
+            Button::Replace(from, to) => {
+                let mut replaced = 0;
+                let mut factor = 1;
+
+                while value > 0 {
+                    let remainder = value % 10;
+                    replaced += factor * if remainder == *from { *to } else { remainder };
+                    value /= 10;
+                    factor *= 10;
+                }
+
+                replaced
+            }
+            Button::Octal => {
+                let mut num = value;
+                let mut octal = 0;
+                let mut factor = 1;
+
+                while num > 0 {
+                    let remainder = num % 8;
+                    octal += remainder * factor;
+                    num /= 8;
+                    factor *= 10;
+                }
+
+                octal
+            }
             Button::Delete => value / 10,
         }
     }
@@ -74,24 +85,22 @@ fn press(value: u32, buttons: &[Button], presses_left: usize, numbers: &mut Hash
 }
 
 pub fn part_one(input: &str) -> Option<u32> {
-    let buttons = input
-        .split_whitespace()
-        .flat_map(|button| button.strip_circumfix('[', ']'))
-        .map(Button::parse)
-        .collect::<Vec<_>>();
+    let buttons = Button::parse_buttons(input);
     let mut numbers = HashSet::new();
     press(0, &buttons, 3, &mut numbers);
 
     Some(numbers.into_iter().sum())
 }
 
-fn press_with_max_digits(value: u32, buttons: &[Button], numbers: &mut HashSet<u32>) {
-    let mut queue = VecDeque::new();
-    queue.push_back(value);
+pub fn part_two(input: &str) -> Option<u32> {
+    let buttons = Button::parse_buttons(input);
+    let mut numbers = HashSet::new();
 
+    let mut queue = VecDeque::new();
+    queue.push_back(0);
     while let Some(value) = queue.pop_front() {
         if numbers.insert(value) {
-            for button in buttons {
+            for button in &buttons {
                 let new_value = button.press(value);
                 if new_value.to_string().len() <= 4 {
                     queue.push_back(new_value);
@@ -99,17 +108,6 @@ fn press_with_max_digits(value: u32, buttons: &[Button], numbers: &mut HashSet<u
             }
         }
     }
-}
-
-pub fn part_two(input: &str) -> Option<u32> {
-    let buttons = input
-        .split_whitespace()
-        .flat_map(|button| button.strip_circumfix('[', ']'))
-        .map(Button::parse)
-        .collect::<Vec<_>>();
-
-    let mut numbers = HashSet::new();
-    press_with_max_digits(0, &buttons, &mut numbers);
 
     Some(numbers.into_iter().sum())
 }
