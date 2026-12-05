@@ -102,7 +102,7 @@ pub fn part_two(input: &str) -> Option<u32> {
         if numbers.insert(value) {
             for button in &buttons {
                 let new_value = button.press(value);
-                if new_value.to_string().len() <= 4 {
+                if new_value < 10_000 {
                     queue.push_back(new_value);
                 }
             }
