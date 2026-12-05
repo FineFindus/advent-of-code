@@ -1,4 +1,4 @@
-use std::collections::{HashSet, VecDeque};
+use std::collections::VecDeque;
 
 #[derive(Debug)]
 enum Button {
@@ -71,14 +71,14 @@ impl Button {
     }
 }
 
-fn press(value: u32, buttons: &[Button], presses_left: usize, numbers: &mut HashSet<u32>) {
+fn press(value: u32, buttons: &[Button], presses_left: usize, numbers: &mut [bool]) {
     if presses_left == 0 {
         return;
     }
 
     for button in buttons {
         let value = button.press(value);
-        numbers.insert(value);
+        numbers[value as usize] = true;
 
         press(value, buttons, presses_left - 1, numbers);
     }
@@ -86,30 +86,40 @@ fn press(value: u32, buttons: &[Button], presses_left: usize, numbers: &mut Hash
 
 pub fn part_one(input: &str) -> Option<u32> {
     let buttons = Button::parse_buttons(input);
-    let mut numbers = HashSet::new();
-    press(0, &buttons, 3, &mut numbers);
+    let mut visited = [false; 10_000];
+    press(0, &buttons, 3, &mut visited);
 
-    Some(numbers.into_iter().sum())
+    let sum = visited
+        .into_iter()
+        .enumerate()
+        .filter(|v| v.1)
+        .map(|v| v.0 as u32)
+        .sum();
+    Some(sum)
 }
 
 pub fn part_two(input: &str) -> Option<u32> {
     let buttons = Button::parse_buttons(input);
-    let mut numbers = HashSet::new();
 
-    let mut queue = VecDeque::new();
+    let mut visited = [false; 10_000];
+    let mut queue = VecDeque::with_capacity(4096);
     queue.push_back(0);
+
+    let mut sum = 0;
     while let Some(value) = queue.pop_front() {
-        if numbers.insert(value) {
-            for button in &buttons {
-                let new_value = button.press(value);
-                if new_value < 10_000 {
-                    queue.push_back(new_value);
-                }
+        sum += value;
+
+        for button in &buttons {
+            let new_value = button.press(value);
+
+            if new_value < 10_000 && !visited[new_value as usize] {
+                visited[new_value as usize] = true;
+                queue.push_back(new_value);
             }
         }
     }
 
-    Some(numbers.into_iter().sum())
+    Some(sum)
 }
 
 fn main() {
