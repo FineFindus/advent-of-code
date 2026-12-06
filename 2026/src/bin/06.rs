@@ -19,23 +19,17 @@ pub fn part_one(input: &str) -> Option<u32> {
         .filter_map(|(light, connections)| (connections.len() == 2).then_some(light));
 
     let mut visited = HashSet::with_capacity(graph.len());
-    let mut queue = VecDeque::new();
     visited.extend(corners.clone());
+
+    let mut queue = VecDeque::<&str>::new();
     queue.extend(corners);
+
     let mut last_node = None;
     while let Some(node) = queue.pop_front() {
-        let neighbors = &graph[node];
-
-        for neighbor in neighbors {
-            if visited.insert(neighbor) {
-                queue.push_back(neighbor);
-            }
-        }
-        let all_visited_neighbors = neighbors.iter().all(|node| visited.contains(node));
-        if all_visited_neighbors {
-            last_node = Some(node);
-        }
+        last_node = Some(node);
+        queue.extend(graph[node].iter().filter(|node| visited.insert(*node)))
     }
+
     last_node.and_then(|node| node.parse::<u32>().ok())
 }
 
