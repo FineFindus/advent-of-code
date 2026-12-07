@@ -27,7 +27,7 @@ fn resolve_point(locations: &HashMap<&str, Location>, point_id: &str) -> (i32, i
         Location::Point(x, y) => (*x, *y),
         Location::Relative(offset_x, offset_y, p) => {
             let p = resolve_point(locations, p);
-            (p.0 + *offset_x, p.1 + *offset_y)
+            ((p.0 + *offset_x), (p.1 + *offset_y))
         }
         Location::Between(a, b) => {
             let a = resolve_point(locations, a);
@@ -37,7 +37,7 @@ fn resolve_point(locations: &HashMap<&str, Location>, point_id: &str) -> (i32, i
     }
 }
 
-pub fn part_one(input: &str) -> Option<(u32, u32)> {
+pub fn part_one(input: &str) -> Option<(i32, i32)> {
     let locations = input
         .lines()
         .flat_map(|line| line.split_once(" is "))
@@ -45,7 +45,7 @@ pub fn part_one(input: &str) -> Option<(u32, u32)> {
         .collect::<HashMap<_, _>>();
 
     let shovel = resolve_point(&locations, "SHOVEL");
-    Some((shovel.0 as u32, shovel.1 as u32))
+    Some(shovel)
 }
 
 pub fn part_two(_input: &str) -> Option<u32> {
