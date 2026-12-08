@@ -31,11 +31,9 @@ fn char_at(seed: &str, offset: usize) -> char {
 }
 
 fn generate_password(seed: &str, offset: usize, length: usize) -> String {
-    let mut password = String::with_capacity(length);
-    for i in offset..offset + length {
-        password.push(char_at(seed, i));
-    }
-    password
+    (offset..offset + length)
+        .map(|offset| char_at(seed, offset))
+        .collect()
 }
 
 pub fn part_one(input: &str) -> Option<String> {
