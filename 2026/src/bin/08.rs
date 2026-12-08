@@ -10,10 +10,10 @@ fn parse_input(input: &str) -> Option<(&str, usize, usize)> {
     Some((seed, start, length))
 }
 
-fn char_at(seed: &str, offset: usize) -> char {
+fn byte(seed: &[u8], offset: usize) -> u8 {
     debug_assert!(seed.is_ascii(), "Seed must only contain ascii characters");
     if offset < seed.len() {
-        return seed.as_bytes()[offset] as char;
+        return seed[offset];
     }
 
     // n^2 + n - (offset - 5) * 2
@@ -27,12 +27,12 @@ fn char_at(seed: &str, offset: usize) -> char {
     let start = seed.len() + iteration * (iteration + 1) / 2;
     let pos = offset - start;
 
-    char_at(seed, 2 * iteration - pos)
+    byte(seed, 2 * iteration - pos)
 }
 
 fn generate_password(seed: &str, offset: usize, length: usize) -> String {
     (offset..offset + length)
-        .map(|offset| char_at(seed, offset))
+        .map(|offset| byte(seed.as_bytes(), offset) as char)
         .collect()
 }
 
