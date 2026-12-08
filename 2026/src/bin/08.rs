@@ -10,23 +10,32 @@ fn parse_input(input: &str) -> Option<(&str, usize, usize)> {
     Some((seed, start, length))
 }
 
-fn generate_password(seed: &str, offset: usize, length: usize) -> String {
-    let mut generator = String::with_capacity(offset + length);
-    generator.push_str(seed);
-
-    let mut n = 0;
-    loop {
-        if generator.len() > offset + length {
-            break;
-        }
-
-        let expand = generator[n..(2 * n) + 1].to_string();
-        generator.extend(expand.chars().rev());
-
-        n += 1;
+fn char_at(seed: &str, offset: usize) -> char {
+    debug_assert!(seed.is_ascii(), "Seed must only contain ascii characters");
+    if offset < seed.len() {
+        return seed.as_bytes()[offset] as char;
     }
 
-    generator[offset..(offset + length)].to_string()
+    // n^2 + n - (offset - 5) * 2
+    // a=1   b=1 c
+    let c = offset as isize - seed.len() as isize;
+    let discriminant = 1 + 4 * c * 2;
+    let x1 = (-1 + discriminant.isqrt()) / 2;
+    let x2 = (-1 - discriminant.isqrt()) / 2;
+    let iteration = x1.max(x2) as usize;
+
+    let start = seed.len() + iteration * (iteration + 1) / 2;
+    let pos = offset - start;
+
+    char_at(seed, 2 * iteration - pos)
+}
+
+fn generate_password(seed: &str, offset: usize, length: usize) -> String {
+    let mut password = String::with_capacity(length);
+    for i in offset..offset + length {
+        password.push(char_at(seed, i));
+    }
+    password
 }
 
 pub fn part_one(input: &str) -> Option<String> {
@@ -34,8 +43,9 @@ pub fn part_one(input: &str) -> Option<String> {
     Some(generate_password(seed, start - 1, length))
 }
 
-pub fn part_two(_input: &str) -> Option<u32> {
-    None
+pub fn part_two(input: &str) -> Option<String> {
+    let (seed, start, length) = parse_input(input)?;
+    Some(generate_password(seed, start - 1 + 100000000000000, length))
 }
 
 fn main() {
@@ -57,6 +67,6 @@ mod tests {
 
     #[test]
     fn test_part_two() {
-        assert_eq!(part_two(EXAMPLE), None);
+        assert_eq!(part_two(EXAMPLE), Some("edebcaac".to_string()));
     }
 }
