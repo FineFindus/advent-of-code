@@ -1,4 +1,4 @@
-pub fn part_one(input: &str) -> Option<String> {
+fn parse_input(input: &str) -> Option<(&str, usize, usize)> {
     let mut lines = input.lines();
     let seed = lines.next()?.trim_prefix("Seed: ");
     let start: usize = lines.next()?.trim_prefix("Password start: ").parse().ok()?;
@@ -7,13 +7,16 @@ pub fn part_one(input: &str) -> Option<String> {
         .trim_prefix("Password length: ")
         .parse()
         .ok()?;
+    Some((seed, start, length))
+}
 
-    let mut generator = String::with_capacity(length + start);
+fn generate_password(seed: &str, offset: usize, length: usize) -> String {
+    let mut generator = String::with_capacity(offset + length);
     generator.push_str(seed);
 
     let mut n = 0;
     loop {
-        if generator.len() > start + length {
+        if generator.len() > offset + length {
             break;
         }
 
@@ -23,8 +26,12 @@ pub fn part_one(input: &str) -> Option<String> {
         n += 1;
     }
 
-    let password = generator[(start - 1)..(start - 1 + length)].to_string();
-    Some(password)
+    generator[offset..(offset + length)].to_string()
+}
+
+pub fn part_one(input: &str) -> Option<String> {
+    let (seed, start, length) = parse_input(input)?;
+    Some(generate_password(seed, start - 1, length))
 }
 
 pub fn part_two(_input: &str) -> Option<u32> {
