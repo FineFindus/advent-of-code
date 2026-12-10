@@ -3,27 +3,13 @@ use std::{
     collections::{BinaryHeap, HashMap, HashSet},
 };
 
-fn find_path(
-    grid: &[&[u8]],
-    start: (isize, isize),
-    goal: (isize, isize),
-) -> Option<Vec<(isize, isize)>> {
-    let mut queue = BinaryHeap::from([start]);
+fn find_path(grid: &[&[u8]], start: (isize, isize), goal: (isize, isize)) -> Option<usize> {
+    let mut queue = BinaryHeap::from([(start, 0)]);
     let mut visited = HashSet::from([start]);
-    let mut parents = HashMap::new();
 
-    while let Some(node) = queue.pop() {
+    while let Some((node, steps)) = queue.pop() {
         if node == goal {
-            let mut path = vec![goal];
-
-            let mut current = goal;
-            while let Some(&parent) = parents.get(&current) {
-                path.push(parent);
-                current = parent;
-            }
-            path.reverse();
-
-            return Some(path);
+            return Some(steps);
         }
 
         let mut direction = (0, 1);
@@ -36,8 +22,7 @@ fn find_path(
                 continue;
             }
 
-            queue.push(candidate);
-            parents.insert(position, node);
+            queue.push((candidate, steps + 1));
         }
     }
 
@@ -70,9 +55,7 @@ pub fn part_one(input: &str) -> Option<usize> {
                 (1, robot as isize),
                 (height as isize - 2, shelter as isize),
             )
-            .unwrap()
-            .len()
-                - 1;
+            .unwrap();
         }
         product *= sum;
     }
@@ -103,9 +86,8 @@ fn find_path_multiple(
     grid: &[&[u8]],
     start_positions: Vec<(isize, isize)>,
     goal: Vec<(isize, isize)>,
-) -> Option<Vec<Vec<(isize, isize)>>> {
+) -> Option<usize> {
     let mut costs = HashMap::from([(start_positions.clone(), 0)]);
-    let mut parents = HashMap::<Vec<(isize, isize)>, Vec<(isize, isize)>>::new();
 
     let start_node = Node {
         positions: start_positions,
@@ -120,14 +102,7 @@ fn find_path_multiple(
         }
 
         if node.positions == goal {
-            let mut path = Vec::new();
-            let mut current = node.positions;
-            while let Some(parent) = parents.remove(&current) {
-                path.push(parent.clone());
-                current = parent;
-            }
-
-            return Some(path);
+            return Some(node.steps);
         }
 
         let mut direction = (0, 1);
@@ -163,7 +138,6 @@ fn find_path_multiple(
                 .is_none_or(|&existing_steps| steps < existing_steps)
             {
                 costs.insert(next_positions.clone(), steps);
-                parents.insert(next_positions.clone(), node.positions.clone());
                 queue.push(Node {
                     positions: next_positions,
                     cost,
@@ -199,7 +173,7 @@ pub fn part_two(input: &str) -> Option<usize> {
             .map(|index| (height as isize - 2, index as isize))
             .collect::<Vec<_>>();
 
-        product *= find_path_multiple(&grid, robots, targets).unwrap().len();
+        product *= find_path_multiple(&grid, robots, targets).unwrap();
     }
 
     Some(product)
