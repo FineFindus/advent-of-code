@@ -1,6 +1,6 @@
 use std::{
     cmp::Ordering,
-    collections::{BinaryHeap, HashMap, HashSet},
+    collections::{BinaryHeap, HashMap, HashSet, VecDeque},
 };
 
 fn find_path(grid: &[&[u8]], start: (isize, isize), goal: (isize, isize)) -> Option<usize> {
@@ -66,8 +66,8 @@ pub fn part_one(input: &str) -> Option<usize> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Node {
     positions: Vec<(isize, isize)>,
-    steps: usize,
-    cost: usize,
+    steps: u16,
+    cost: u16,
 }
 
 impl Ord for Node {
@@ -86,6 +86,7 @@ fn find_path_multiple(
     grid: &[&[u8]],
     start_positions: Vec<(isize, isize)>,
     goal: Vec<(isize, isize)>,
+    heuristics: &[u16],
 ) -> Option<usize> {
     let mut costs = HashMap::from([(start_positions.clone(), 0)]);
 
@@ -102,7 +103,7 @@ fn find_path_multiple(
         }
 
         if node.positions == goal {
-            return Some(node.steps);
+            return Some(node.steps as usize);
         }
 
         let mut direction = (0, 1);
@@ -111,7 +112,7 @@ fn find_path_multiple(
 
             let mut next_positions = Vec::with_capacity(node.positions.len());
             let mut cost = 0;
-            for (node_position, goal) in node.positions.iter().zip(goal.iter()) {
+            for node_position in &node.positions {
                 let position = (node_position.0 + direction.0, node_position.1 + direction.1);
 
                 let next_position = if grid[position.0 as usize][position.1 as usize] == b'#' {
@@ -121,10 +122,8 @@ fn find_path_multiple(
                 };
 
                 cost = cost.max(
-                    (next_position.0 - goal.0).unsigned_abs()
-                        + (next_position.1 - goal.1).unsigned_abs(),
+                    heuristics[next_position.0 as usize * grid[0].len() + next_position.1 as usize],
                 );
-
                 next_positions.push(next_position);
             }
 
@@ -150,6 +149,31 @@ fn find_path_multiple(
     None
 }
 
+fn compute_heuristics(grid: &[&[u8]], start: (isize, isize), heuristics: &mut [u16]) {
+    let mut queue = VecDeque::from([(start, 0)]);
+    heuristics[start.0 as usize * grid[0].len() + start.1 as usize] = 0;
+
+    while let Some((node, steps)) = queue.pop_front() {
+        let mut direction = (0, 1);
+        for _ in 0..4 {
+            direction = (direction.1, -direction.0);
+            let position = (node.0 + direction.0, node.1 + direction.1);
+            let candidate = position;
+
+            if heuristics[position.0 as usize * grid[0].len() + position.1 as usize] != u16::MAX {
+                continue;
+            }
+
+            if grid[position.0 as usize][position.1 as usize] == b'#' {
+                continue;
+            }
+
+            heuristics[position.0 as usize * grid[0].len() + position.1 as usize] = steps + 1;
+            queue.push_back((candidate, steps + 1));
+        }
+    }
+}
+
 pub fn part_two(input: &str) -> Option<usize> {
     let grids = input
         .split("\n\n")
@@ -173,7 +197,11 @@ pub fn part_two(input: &str) -> Option<usize> {
             .map(|index| (height as isize - 2, index as isize))
             .collect::<Vec<_>>();
 
-        product *= find_path_multiple(&grid, robots, targets).unwrap();
+        let mut heuristics = vec![u16::MAX; grid[0].len() * grid.len()];
+        for goal in &targets {
+            compute_heuristics(&grid, *goal, &mut heuristics);
+        }
+        product *= find_path_multiple(&grid, robots, targets, &heuristics).unwrap();
     }
 
     Some(product)
