@@ -1,3 +1,5 @@
+use std::{hint::unreachable_unchecked, ops::Range};
+
 #[derive(Debug)]
 enum Operand {
     Accumulator,
@@ -39,14 +41,21 @@ impl Condition {
 }
 
 #[derive(Debug)]
-struct Expression {
+struct Instruction {
     a: Operand,
     b: Operand,
     is_addition: bool,
     condition: Option<Condition>,
 }
 
-impl Expression {
+impl Instruction {
+    fn from_lines(input: &str) -> impl DoubleEndedIterator<Item = Self> {
+        input
+            .lines()
+            .map(|line| line.trim_prefix("acc = "))
+            .map(Instruction::parse)
+    }
+
     fn parse(input: &str) -> Self {
         let mut segments = input.split_whitespace();
         let a = Operand::parse(segments.next().unwrap());
@@ -76,25 +85,78 @@ impl Expression {
         let b = self.b.value(acc);
         if self.is_addition { a + b } else { a - b }
     }
+
+    fn value(&self) -> i64 {
+        match (&self.a, &self.b) {
+            (Operand::Accumulator, Operand::Immediate(v)) => *v,
+            (Operand::Immediate(v), Operand::Accumulator) => *v,
+            _ => unsafe {
+                unreachable_unchecked();
+            },
+        }
+    }
 }
 
 pub fn part_one(input: &str) -> Option<i64> {
     Some(
-        input
-            .lines()
-            .map(|line| line.trim_prefix("acc = "))
-            .map(Expression::parse)
-            .fold(2026, |acc, exp| match exp.condition {
-                Some(Condition::GreaterThan(v)) if acc > v => exp.evaluate(acc),
-                Some(Condition::LessThan(v)) if acc < v => exp.evaluate(acc),
-                None => exp.evaluate(acc),
-                _ => acc,
-            }),
+        Instruction::from_lines(input).fold(2026, |acc, exp| match exp.condition {
+            Some(Condition::GreaterThan(bound)) if acc > bound => exp.evaluate(acc),
+            Some(Condition::LessThan(bound)) if acc < bound => exp.evaluate(acc),
+            None => exp.evaluate(acc),
+            _ => acc,
+        }),
     )
 }
 
-pub fn part_two(_input: &str) -> Option<u32> {
-    None
+pub fn part_two(input: &str) -> Option<i64> {
+    let mut intervals = Vec::with_capacity(131_072);
+    intervals.push(2026..2027);
+    let mut next = Vec::with_capacity(131_072);
+
+    for instruction in Instruction::from_lines(input).rev() {
+        for Range { start, end } in intervals.drain(..) {
+            let n = instruction.value();
+            let (next_start, next_end) = if instruction.is_addition {
+                (start - n, end - n)
+            } else {
+                (n - (end - 1), n - start + 1)
+            };
+
+            match instruction.condition {
+                Some(Condition::GreaterThan(bound)) => {
+                    next.push(start..end.min(bound + 1));
+                    next.push(next_start.max(bound + 1)..next_end);
+                }
+                Some(Condition::LessThan(bound)) => {
+                    next.push(start.max(bound)..end);
+                    next.push(next_start..next_end.min(bound));
+                }
+                None => {
+                    next.push(next_start..next_end);
+                }
+            };
+        }
+
+        std::mem::swap(&mut intervals, &mut next);
+
+        intervals.retain(|r| r.start <= r.end);
+        intervals.sort_unstable_by_key(|r| r.start);
+        intervals.dedup_by(|x, p| {
+            if p.end >= x.start {
+                p.end = p.end.max(x.end);
+                true
+            } else {
+                false
+            }
+        });
+    }
+
+    Some(
+        intervals
+            .into_iter()
+            .map(|range| range.end - range.start)
+            .sum(),
+    )
 }
 
 fn main() {
@@ -116,6 +178,6 @@ mod tests {
 
     #[test]
     fn test_part_two() {
-        assert_eq!(part_two(EXAMPLE), None);
+        assert_eq!(part_two(EXAMPLE), Some(40));
     }
 }
