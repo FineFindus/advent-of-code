@@ -20,7 +20,7 @@ enum Direction {
 }
 
 impl Direction {
-    const ALL: [Self; 4] = [Self::Up, Self::Down, Self::Left, Self::Right];
+    const ALL: [Self; 4] = [Self::Up, Self::Right, Self::Down, Self::Left];
 
     fn invert(&self) -> Self {
         match self {
@@ -101,12 +101,12 @@ pub fn part_one(input: &str) -> Option<u64> {
                     continue;
                 }
 
-                let candiates = b"|-F7LJ"
+                let candidates = b"|-F7LJ"
                     .iter()
                     .filter(|&&candidate| try_place(&grid, row, col, candidate))
                     .collect::<Vec<_>>();
-                if candiates.len() == 1 {
-                    let tile = *candiates[0];
+                if candidates.len() == 1 {
+                    let tile = *candidates[0];
                     grid[row][col] = tile;
                     changed = true;
                 }
@@ -142,8 +142,161 @@ pub fn part_one(input: &str) -> Option<u64> {
     Some(print_time)
 }
 
-pub fn part_two(_input: &str) -> Option<u32> {
-    None
+fn follow_trace(
+    grid: &[Vec<u8>],
+    mut prev_row: usize,
+    mut prev_col: usize,
+    mut row: usize,
+    mut col: usize,
+) -> (usize, usize) {
+    loop {
+        let tile = grid[row][col];
+
+        if tile == b'.' {
+            return (row, col);
+        }
+
+        let mask = trace_mask(tile).unwrap();
+        let (next_row, next_col) = Direction::ALL
+            .iter()
+            .filter(|&&dir| (mask & dir as u8) != 0)
+            .map(|dir| dir.delta())
+            .map(|(dx, dy)| (row as isize + dy, col as isize + dx))
+            .map(|(row, col)| (row as usize, col as usize))
+            .find(|&delta| (row != delta.0 || col != delta.1) && (delta != (prev_row, prev_col)))
+            .unwrap();
+
+        prev_row = row;
+        prev_col = col;
+        row = next_row;
+        col = next_col;
+    }
+}
+
+fn build_trace(grid: &mut [Vec<u8>]) {
+    loop {
+        let mut changed = false;
+
+        for row in 0..grid.len() {
+            for col in 0..grid[row].len() {
+                let tile = grid[row][col];
+                if tile != b'.' {
+                    continue;
+                }
+
+                let mut candidates = b"|-F7LJ"
+                    .iter()
+                    .filter(|&&candidate| try_place(grid, row, col, candidate))
+                    .collect::<Vec<_>>();
+
+                if candidates.len() == 1 {
+                    grid[row][col] = *candidates[0];
+                    changed = true;
+                } else {
+                    candidates.retain(|&&candidate| {
+                        let candidate_mask = trace_mask(candidate).unwrap();
+                        let mut neighbors = Direction::ALL
+                            .iter()
+                            .filter(|&&dir| (candidate_mask & dir as u8) != 0)
+                            .map(|dir| dir.delta())
+                            .map(|(dx, dy)| (row as isize + dy, col as isize + dx))
+                            .map(|(row, col)| (row as usize, col as usize))
+                            .filter(|(row, col)| grid[*row][*col] != b'.');
+
+                        let Some((neighbor_row, neighbor_col)) = neighbors.next() else {
+                            return true;
+                        };
+                        let trace_end_point =
+                            follow_trace(grid, row, col, neighbor_row, neighbor_col);
+
+                        let candidate_points_to_end = Direction::ALL.iter().any(|&dir| {
+                            if (candidate_mask & dir as u8) == 0 {
+                                return false;
+                            }
+                            let (dx, dy) = dir.delta();
+                            let target_col = col as isize + dx;
+                            let target_row = row as isize + dy;
+                            target_row >= 0
+                                && target_col >= 0
+                                && (target_row as usize, target_col as usize) == trace_end_point
+                        });
+
+                        !(trace_end_point == (row, col) || (candidate_points_to_end))
+                    });
+
+                    if candidates.len() == 1 {
+                        grid[row][col] = *candidates[0];
+
+                        changed = true;
+                    }
+                }
+            }
+        }
+
+        if !changed {
+            return;
+        }
+    }
+}
+
+pub fn part_two(input: &str) -> Option<u64> {
+    let mut grid = input
+        .lines()
+        .map(|line| line.as_bytes().to_vec())
+        .collect::<Vec<_>>();
+
+    // place all forced items
+    loop {
+        let mut changed = false;
+        for row in 0..grid.len() {
+            for col in 0..grid[row].len() {
+                let tile = grid[row][col];
+                if tile != b'.' {
+                    continue;
+                }
+
+                let candidates = b"|-F7LJ"
+                    .iter()
+                    .filter(|&&candidate| try_place(&grid, row, col, candidate))
+                    .collect::<Vec<_>>();
+                if candidates.len() == 1 {
+                    let tile = *candidates[0];
+                    grid[row][col] = tile;
+                    changed = true;
+                }
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+
+    build_trace(&mut grid);
+
+    let print_time = grid
+        .iter()
+        .enumerate()
+        .map(|(row, grid_row)| {
+            grid_row
+                .iter()
+                .enumerate()
+                .map(|(col, &tile)| {
+                    let base_time = match tile {
+                        b'|' => 2,
+                        b'-' => 3,
+                        b'F' => 5,
+                        b'7' => 7,
+                        b'L' => 11,
+                        b'J' => 13,
+                        _ => 0,
+                    };
+                    base_time * (1 + row as u64 + col as u64 * 1000)
+                })
+                .sum::<u64>()
+        })
+        .sum();
+
+    Some(print_time)
 }
 
 fn main() {
@@ -165,6 +318,6 @@ mod tests {
 
     #[test]
     fn test_part_two() {
-        assert_eq!(part_two(EXAMPLE), None);
+        assert_eq!(part_two(EXAMPLE), Some(662985));
     }
 }
